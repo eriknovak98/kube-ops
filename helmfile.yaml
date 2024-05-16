@@ -1,0 +1,41 @@
+# helmfile: the app-of-apps root.
+# argocd renders this with the helmfile plugin;
+# each release becomes one app.
+
+helmDefaults:
+  timeout: 300
+
+environments:
+  staging:
+    values:
+      - env/staging/values.yaml
+  prod:
+    values:
+      - env/prod/values.yaml
+
+releases:
+  - name: polaris-api
+    namespace: prod
+    chart: apps/polaris-api
+    values:
+      - apps/polaris-api/values.yaml
+    hooks:
+      - events: [pre-install, pre-upgrade]
+        showLogs: true
+        command: kubectl
+        args:
+          - wait
+          - --for=condition=established
+          - crd/kustomize.config.k8s.io
+
+  - name: webpanel
+    namespace: prod
+    chart: apps/webpanel
+    values:
+      - apps/webpanel/values.yaml
+
+  - name: metrics-agent
+    namespace: monitoring
+    chart: apps/metrics-agent
+    values:
+      - apps/metrics-agent/values.yaml
