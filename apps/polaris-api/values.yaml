@@ -1,0 +1,13 @@
+# polaris-api values (staging defaults; prod
+# overrides in env/prod/values.yaml).
+replicas: 2
+serviceAccount: polaris-api
+image:
+  repository: registry.local/polaris
+  tag: "2024.05.20"
+env:
+  LOG_LEVEL: info
+  WORKERS: "4"
+resources:
+  cpu: 100m
+  memory: 256Mi
