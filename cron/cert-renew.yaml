@@ -1,0 +1,37 @@
+# cronjob: renew the ingress TLS cert on the
+# cluster's own schedule. cert-manager handles most
+# of it; this job is the fallback for the ACME
+# account itself (90 day window, runs at day 60).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: acme-account-renew
+  namespace: monitoring
+spec:
+  schedule: "0 4 60 * *"   # 04:00 UTC, day 60
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: cert-ops
+          containers:
+            - name: renew
+              image: registry.local/cert-ops:2024.05
+              args: ["renew", "--staging=false"]
+              env:
+                - name: CLUSTER_ID
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.labels['cluster.id']
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
